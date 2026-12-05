@@ -1,6 +1,11 @@
 """GhostScroll: 100% local anti-brainrot focus guard unlocked by webcam movement reps."""
 from __future__ import annotations
 
+import subprocess
+import sys
+import threading
+import time
+import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
@@ -59,7 +64,8 @@ class GhostScrollState:
 
 state = GhostScrollState()
 app = FastAPI(title="GhostScroll", version="1.0.0")
-STATIC_DIR = Path(__file__).parent / "static"
+BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
+STATIC_DIR = BASE_DIR / "static"
 if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
@@ -102,7 +108,16 @@ def config(cfg: ConfigUpdate):
     return state.snapshot()
 
 
+def _open_app_window(url: str) -> None:
+    time.sleep(1.0)
+    try:
+        subprocess.Popen(["cmd", "/c", "start", "msedge", f"--app={url}"], shell=False)
+    except Exception:
+        webbrowser.open(url)
+
+
 if __name__ == "__main__":
     import uvicorn
 
+    threading.Thread(target=_open_app_window, args=("http://127.0.0.1:8773",), daemon=True).start()
     uvicorn.run(app, host="127.0.0.1", port=8773)
