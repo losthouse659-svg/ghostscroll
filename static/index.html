@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GhostScroll — Move to Unlock Your Screen</title>
+  <style>
+    * { box-sizing: border-box; font-family: Inter, system-ui, sans-serif; }
+    body { margin: 0; background: #06070a; color: #e2e8f0; min-height: 100vh; display: flex; justify-content: center; padding: 32px 16px; }
+    .panel { width: 100%; max-width: 720px; background: linear-gradient(180deg, rgba(17,21,32,0.92), rgba(11,14,20,0.95)); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 26px; box-shadow: 0 24px 80px rgba(0,0,0,0.85); }
+    h1 { margin: 0 0 6px; font-size: 22px; color: #fff; }
+    .sub { color: #94a3b8; font-size: 13px; margin-bottom: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+    .tile { background: rgba(9,12,18,0.85); border: 1px solid rgba(255,255,255,0.07); border-radius: 14px; padding: 14px; }
+    .tile label { display: block; font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+    .tile span { font-size: 20px; font-weight: 700; color: #38bdf8; }
+    .blur-box { padding: 18px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08); background: #090c12; text-align: center; margin-bottom: 16px; transition: filter 0.3s; }
+    .blur-box.locked { filter: blur(6px); user-select: none; }
+    .actions { display: flex; gap: 10px; }
+    button { flex: 1; padding: 11px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); font-weight: 600; cursor: pointer; background: linear-gradient(135deg, #2563eb, #4f46e5); color: #fff; }
+    button.sec { background: rgba(255,255,255,0.06); color: #cbd5e1; }
+    video { width: 100%; border-radius: 14px; margin-top: 14px; display: none; border: 1px solid rgba(255,255,255,0.1); }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h1>GhostScroll</h1>
+    <div class="sub">100% local anti-brainrot mirror — blurs distracting feeds when your budget runs out until you complete 10 reps on webcam.</div>
+    <div class="grid">
+      <div class="tile"><label>Remaining Time</label><span id="rem">20 min</span></div>
+      <div class="tile"><label>Reps Progress</label><span id="reps">0 / 10</span></div>
+      <div class="tile"><label>Lifetime Reps</label><span id="life">0</span></div>
+    </div>
+    <div class="blur-box" id="feedBox">Sample Distracting Feed — Smoothly blurs when your daily budget hits 0m.</div>
+    <div class="actions">
+      <button class="sec" id="spendBtn">Simulate +20m Scroll</button>
+      <button id="repBtn">Count +1 Rep (or Use Webcam)</button>
+      <button class="sec" id="camBtn">Start Webcam Counter</button>
+    </div>
+    <video id="cam" autoplay muted playsinline></video>
+  </div>
+  <script>
+    async function refresh() {
+      const r = await fetch('/api/status');
+      const d = await r.json();
+      document.getElementById('rem').textContent = d.remaining_minutes + ' min';
+      document.getElementById('reps').textContent = d.reps_completed + ' / ' + d.reps_required;
+      document.getElementById('life').textContent = d.total_reps_lifetime;
+      document.getElementById('feedBox').classList.toggle('locked', d.is_blurred);
+    }
+    document.getElementById('spendBtn').onclick = async () => {
+      await fetch('/api/usage', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ minutes: 20 }) });
+      refresh();
+    };
+    document.getElementById('repBtn').onclick = async () => {
+      await fetch('/api/rep', { method: 'POST' });
+      refresh();
+    };
+    document.getElementById('camBtn').onclick = async () => {
+      const vid = document.getElementById('cam');
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      vid.srcObject = stream;
+      vid.style.display = 'block';
+    };
+    refresh();
+  </script>
+</body>
+</html>
